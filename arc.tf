@@ -16,7 +16,11 @@ resource "helm_release" "arc_controller" {
   chart            = "gha-runner-scale-set-controller"
   version          = "0.15.1"
 
-  depends_on = [module.eks]
+  # module.vpc (the NAT gateway) must outlive this controller on destroy: when a runner scale set
+  # is removed, the controller calls the GitHub API to deregister it before releasing its
+  # finalizer. Without internet access that never finishes and the arc-runners namespace gets
+  # stuck in Terminating. The runner scale sets depend on this release, so they are destroyed first.
+  depends_on = [module.eks, module.vpc]
 }
 
 # Secret with the GitHub credentials. ARC reads it to register runners.

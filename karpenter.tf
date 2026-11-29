@@ -42,7 +42,12 @@ resource "helm_release" "karpenter" {
     }
   })]
 
-  depends_on = [module.karpenter]
+  # module.vpc (the WHOLE module, incl. NAT gateway and routes) matters for destroy order:
+  # on uninstall Karpenter must call the IAM/EC2 APIs to delete instance profiles, which needs
+  # internet access through the NAT. module.eks only references the VPC and subnets, so without
+  # this the NAT could be deleted first and Karpenter's cleanup (and the EC2NodeClass finalizer)
+  # would hang. The NodePools and EC2NodeClasses depend on this release, so they are covered too.
+  depends_on = [module.karpenter, module.vpc]
 }
 
 # EC2NodeClass: HOW nodes are built (AMI, subnets, security groups, IAM role).
