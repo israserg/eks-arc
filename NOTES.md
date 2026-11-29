@@ -60,6 +60,8 @@ EKS control plane (managed)
 | `arc.tf` | ARC controller, `arc-runners` namespace, GitHub secret, scale set `arc-runners`, LimitRange |
 | `arc-medium.tf` | EC2NodeClass `medium`, NodePool `medium`, scale set `arc-medium` with explicit pod sizing |
 | `ecr.tf` | ECR repo `eks-arc-demo`, IAM role for runner pods, service account `arc-runner`, Pod Identity association |
+| `jenkins.tf` | Prerequisites for Jenkins (the chart itself comes from Argo CD, see `eks-gitops/drafts/jenkins.yaml`): EBS CSI driver + `gp3` StorageClass, namespaces `jenkins` and `jenkins-agents` (quota), admin secret, Karpenter pool `jenkins` (amd64 + arm64, tainted `dedicated=jenkins`), IAM role + Pod Identity for agent pods (ECR push) |
+| `apps.tf` | Karpenter pool `apps` (amd64 + arm64, tainted `dedicated=apps`) for the multi-arch demo pods |
 | `outputs.tf` | Cluster name, endpoint, ECR URL, kubeconfig command |
 
 ## Runner tiers
@@ -82,6 +84,17 @@ Choose a tier with the `runs-on` label. The label is the Helm release name.
 - Runner nodes carry the taint `dedicated=runners:NoSchedule`. Only runner pods, which tolerate it, can land there.
 - Without the taint, CoreDNS or the ARC listener could land on a runner node. `WhenEmpty` would then never remove that node.
 - System pods stay on the system node. Runner pods are pinned to their own pool by `nodeSelector: karpenter.sh/nodepool=runners` or `=medium`.
+
+## Multi-architecture demo (amd64 + arm64)
+
+- Images are built once per architecture and published as an image index (see `eks-demo-app`: GitHub
+  workflow and `Jenkinsfile`). Pools `jenkins` (builds and tests) and `apps` (demo pods) allow both
+  architectures; Karpenter launches a Graviton `t4g.small` for arm64 and an Intel `t3.small` or
+  `c7i-flex.large` for amd64.
+- The demo Application (`eks-gitops/drafts/demo-multiarch.yaml`) runs two pods, one per architecture,
+  with a topology spread constraint on `kubernetes.io/arch`. It needs a multi-arch image tag.
+- Not yet observed on a running cluster: Karpenter honouring the spread constraint and `minDomains`.
+- ECR lifecycle keeps the last 90 images (a build creates 3). Apply `foundation/` once to update it.
 
 ## Free plan constraints
 

@@ -42,7 +42,11 @@ resource "aws_ecr_repository" "demo_chart" {
   force_delete         = false
 }
 
-# Without a limit, every build adds an image forever. Keep the newest 30 per repository.
+# Without a limit, every build adds an image forever. Keep the newest 90 per repository.
+# 90, not 30: a multi-architecture build now creates three images (one per architecture plus the
+# index that lists them), so 90 images is about the last 30 builds.
+# NOT verified against the ECR docs: whether ECR expires the per-architecture images that an index
+# still references. If an old index ever fails to pull ("manifest unknown"), raise the number.
 resource "aws_ecr_lifecycle_policy" "keep_recent" {
   for_each = {
     demo       = aws_ecr_repository.demo.name
@@ -54,11 +58,11 @@ resource "aws_ecr_lifecycle_policy" "keep_recent" {
   policy = jsonencode({
     rules = [{
       rulePriority = 1
-      description  = "Keep the last 30 images"
+      description  = "Keep the last 90 images"
       selection = {
         tagStatus   = "any"
         countType   = "imageCountMoreThan"
-        countNumber = 30
+        countNumber = 90
       }
       action = { type = "expire" }
     }]
