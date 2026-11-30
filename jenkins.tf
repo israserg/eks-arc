@@ -317,6 +317,8 @@ data "aws_iam_policy_document" "jenkins_agent_ecr" {
       "ecr:CompleteLayerUpload",
       "ecr:PutImage",
       "ecr:BatchGetImage",
+      # Reading layers back: Kaniko and manifest-tool read images they already pushed.
+      "ecr:GetDownloadUrlForLayer",
     ]
     resources = [data.aws_ecr_repository.demo.arn]
   }

@@ -23,18 +23,32 @@ fi
 
 echo "AWS_PROFILE=$AWS_PROFILE  AWS_REGION=$AWS_REGION"
 
-# Check the sign-in. If it fails, run: aws login --profile default
-if arn=$(aws sts get-caller-identity --query Arn --output text 2>/dev/null); then
+# Check the sign-in. If the session is gone, start "aws login" (it opens a browser or prints a URL
+# to approve, so it cannot run unattended), then check again.
+if ! arn=$(aws sts get-caller-identity --query Arn --output text 2>/dev/null); then
+  echo "AWS sign-in not valid. Starting: aws login --profile default"
+  AWS_PROFILE=default aws login --profile default
+  arn=$(aws sts get-caller-identity --query Arn --output text 2>/dev/null) || arn=""
+fi
+if [ -n "$arn" ]; then
   echo "AWS identity: $arn"
 else
-  echo "AWS sign-in not valid. Run: aws login --profile default" >&2
+  echo "AWS sign-in still not valid. Run: aws login --profile default" >&2
 fi
 
-# Report whether the token is set, without printing it.
-if [ -n "${TF_VAR_github_token:-}" ]; then
-  echo "TF_VAR_github_token: set"
-else
-  echo "TF_VAR_github_token: NOT set (needed for plan/apply: export TF_VAR_github_token='<your token>')"
-fi
+# Report whether the secrets are set, without printing them.
+for v in TF_VAR_github_token TF_VAR_jenkins_admin_password; do
+  if [ -n "${!v:-}" ]; then
+    echo "$v: set"
+  else
+    echo "$v: NOT set (needed for plan/apply: export $v='...')"
+  fi
+done
 
-unset arn
+# Optional, for long applies: run "aws_keepalive &" in the same shell. It asks for the identity
+# every 5 minutes, so the login session keeps being refreshed. Stop it with: kill %1
+aws_keepalive() {
+  while sleep 300; do aws sts get-caller-identity >/dev/null 2>&1 || echo "[keepalive] session expired: run aws login in another terminal" >&2; done
+}
+
+unset arn v

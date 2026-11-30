@@ -48,6 +48,9 @@ data "aws_iam_policy_document" "arc_runner_ecr" {
       "ecr:CompleteLayerUpload",
       "ecr:PutImage",
       "ecr:BatchGetImage",
+      # Reading layers back: a multi-arch push reuses layers already in the repository, and the
+      # index ("docker manifest create") reads the per-architecture images it lists.
+      "ecr:GetDownloadUrlForLayer",
     ]
     resources = [data.aws_ecr_repository.demo.arn, data.aws_ecr_repository.demo_chart.arn]
   }
