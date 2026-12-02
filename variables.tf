@@ -64,6 +64,12 @@ variable "app_repo_url" {
   default     = "https://github.com/israserg/eks-demo-app"
 }
 
+variable "databricks_repo_url" {
+  description = "GitHub repo for Databricks training. Gets its own runner scale set (runs-on: arc-databricks). Leave empty to skip."
+  type        = string
+  default     = "https://github.com/israserg/databriks-training"
+}
+
 variable "argocd_enabled" {
   description = "Install Argo CD and the root Application. Set false to skip."
   type        = bool
