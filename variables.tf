@@ -70,6 +70,12 @@ variable "databricks_repo_url" {
   default     = "https://github.com/israserg/databriks-training"
 }
 
+variable "azure_repo_url" {
+  description = "GitHub repo for the Azure training (deploys to AKS via GitHub OIDC). Gets its own runner scale set (runs-on: arc-azure). Leave empty to skip."
+  type        = string
+  default     = "https://github.com/israserg/azure-training"
+}
+
 variable "argocd_enabled" {
   description = "Install Argo CD and the root Application. Set false to skip."
   type        = bool

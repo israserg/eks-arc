@@ -79,6 +79,7 @@ EKS control plane (managed)
 | `arc-medium.tf` | EC2NodeClass `medium`, NodePool `medium`, scale set `arc-medium` with explicit pod sizing |
 | `arc-app.tf` | Scale set `arc-app` for the `eks-demo-app` repo (a scale set serves one repo only) |
 | `arc-databricks.tf` | Scale set `arc-databricks` for the `databriks-training` repo: no Docker, no AWS permissions |
+| `arc-azure.tf` | Scale set `arc-azure` for the `azure-training` repo: Docker-in-Docker, no AWS permissions (Azure access via GitHub OIDC → Entra ID) |
 | `argocd.tf` | Argo CD Helm release and the `root` Application (syncs `root/` of `eks-gitops`) |
 | `ecr.tf` | Looks up the ECR repos of the foundation stack; IAM role for runner pods (push and read layers), service account `arc-runner`, Pod Identity association |
 | `jenkins.tf` | Prerequisites for Jenkins (the chart itself comes from Argo CD, see `eks-gitops/root/jenkins.yaml`): EBS CSI driver + `gp3` StorageClass, namespaces `jenkins` and `jenkins-agents` (quota), admin secret, Karpenter pool `jenkins` (amd64 + arm64, tainted `dedicated=jenkins`), IAM role + Pod Identity for agent pods (ECR push) |
@@ -95,10 +96,11 @@ Choose a tier with the `runs-on` label. The label is the Helm release name.
 | `arc-medium` | about 1.5 vCPU / 3 GiB (dind 1 vCPU / 2 GiB, runner 0.5 vCPU / 1 GiB) | c7i-flex.large, m7i-flex.large | `runner_medium_max` = 2 | 50 GiB |
 | `arc-app` (repo `eks-demo-app`) | same as `arc-runners` | same `runners` NodePool | 1 | 20 GiB |
 | `arc-databricks` (repo `databriks-training`) | about 0.25 vCPU / 512 MiB (single runner container, LimitRange default) | same `runners` NodePool | 1 | 20 GiB |
+| `arc-azure` (repo `azure-training`) | same as `arc-runners` (dind) | same `runners` NodePool | 1 | 20 GiB |
 
 - All scale sets use `minRunners = 0`. A runner pod exists only while a job is queued or running, and each runner takes one job (ephemeral).
 - All except `arc-databricks` use Docker-in-Docker, so jobs can run `docker build`, `run`, and `push`. `arc-databricks` has no Docker and uses the chart's no-permission service account, so its jobs get no AWS access.
-- `arc-runners` and `arc-medium` register to `eks-arc`. `arc-app` and `arc-databricks` each register to their own repo.
+- `arc-runners` and `arc-medium` register to `eks-arc`. `arc-app`, `arc-databricks` and `arc-azure` each register to their own repo.
 - Cold start for a job (new node plus image pulls) is typically about 1.5 to 3 minutes. It was not measured precisely.
 - Empty runner nodes are removed about 1 minute after the last pod finishes (`consolidateAfter: 1m`, `WhenEmpty`). Nodes also expire after 24 hours.
 - Each NodePool has a safety cap of 4 vCPU in total.
