@@ -10,6 +10,10 @@
 # Remove old exported credentials. They override the profile and expire after 15 minutes.
 unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
 
+# Remove variables left over from the GCP project. TF_VAR_region would silently override this
+# project's "region" variable (eu-north-1) with a GCP region.
+unset GCP_ZONE GCP_REGION TF_VAR_region TF_VAR_zone
+
 # "tf" profile (see ~/.aws/config) fetches fresh credentials from your "aws login" session
 # whenever Terraform needs them, so long applies do not expire halfway through.
 export AWS_PROFILE=tf
